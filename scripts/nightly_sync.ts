@@ -401,9 +401,14 @@ export async function runNightlySync(): Promise<SyncResult> {
   }
 
   // Format Telegram Alert
-  const now = new Date();
-  const samaraTimeStr = new Date(now.getTime() + (now.getTimezoneOffset() * 60000) + (4 * 3600000))
-    .toLocaleString('ru-RU', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const samaraTimeStr = new Date().toLocaleString('ru-RU', {
+    timeZone: 'Europe/Samara',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
 
   let msg = `🔔 <b>Обнаружены изменения в расписании СамГТУ!</b>\n`;
   msg += `<i>Автосверка: ${samaraTimeStr} (Самара)</i>\n\n`;
@@ -518,8 +523,14 @@ export async function runNightlySync(): Promise<SyncResult> {
 
   console.log('\n--- ДЕТАЛИ ИЗМЕНЕНИЙ ---\n' + msg.replace(/<[^>]+>/g, ''));
 
-  // Send the Telegram alert
-  await sendTelegramNotification(msg);
+  const notifyOutFile = process.env.NOTIFY_OUT_FILE;
+  if (applied && notifyOutFile) {
+    fs.writeFileSync(path.resolve(notifyOutFile), msg, 'utf-8');
+    console.log(`📨 Уведомление отложено до прохождения тестов и git push (${notifyOutFile}).`);
+  } else {
+    // Send the Telegram alert immediately (dry-run or direct local invocation)
+    await sendTelegramNotification(msg);
+  }
   return { diffs: allDiffs, skipped, applied };
 }
 
@@ -708,8 +719,24 @@ export function buildOfficialWeeks(params: {
 }
 
 if (process.argv[1] && process.argv[1].endsWith('nightly_sync.ts')) {
-  runNightlySync().catch(err => {
-    console.error('Fatal error in nightly sync:', err);
-    process.exit(1);
-  });
+  const sendIdx = process.argv.indexOf('--send-notification');
+  if (sendIdx !== -1) {
+    const filePath = process.argv[sendIdx + 1];
+    (async () => {
+      if (filePath && fs.existsSync(filePath)) {
+        const text = fs.readFileSync(filePath, 'utf-8').trim();
+        if (text) {
+          await sendTelegramNotification(text);
+        }
+      }
+    })().catch(err => {
+      console.error('Fatal error sending notification:', err);
+      process.exit(1);
+    });
+  } else {
+    runNightlySync().catch(err => {
+      console.error('Fatal error in nightly sync:', err);
+      process.exit(1);
+    });
+  }
 }

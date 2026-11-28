@@ -36,6 +36,7 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           DEV_CHAT_ID: ${{ secrets.DEV_CHAT_ID || secrets.TELEGRAM_DEV_CHAT_ID || secrets.TELEGRAM_CHANNEL_ID }}
           AUTO_APPLY: 'true'
+          NOTIFY_OUT_FILE: /tmp/nightly-sync-notify.txt
         run: npx tsx scripts/nightly_sync.ts --apply
 
       - name: Verify schedule schema and test suite before committing
@@ -52,4 +53,14 @@ jobs:
             echo "Changes pushed to repository. Pages deployment will automatically trigger."
           else
             echo "No schedule changes detected in constants.ts or public/schedules/."
+          fi
+
+      - name: Send Telegram notification after successful push
+        if: success()
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          DEV_CHAT_ID: ${{ secrets.DEV_CHAT_ID || secrets.TELEGRAM_DEV_CHAT_ID || secrets.TELEGRAM_CHANNEL_ID }}
+        run: |
+          if [ -s /tmp/nightly-sync-notify.txt ]; then
+            npx tsx scripts/nightly_sync.ts --send-notification /tmp/nightly-sync-notify.txt
           fi

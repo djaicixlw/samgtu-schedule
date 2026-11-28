@@ -1,5 +1,6 @@
 {
   "windowStart": 13,
   "blockId": 4,
-  "updatedAt": "2026-11-25"
+  "semesterStart": "2026-08-31",
+  "updatedAt": "2026-11-29"
 }

@@ -9,6 +9,7 @@ delete process.env.TELEGRAM_BOT_TOKEN;
 delete process.env.DEV_CHAT_ID;
 delete process.env.TELEGRAM_DEV_CHAT_ID;
 delete process.env.TELEGRAM_CHANNEL_ID;
+delete process.env.NOTIFY_OUT_FILE;
 
 import https from 'https';
 import { EventEmitter } from 'events';
