@@ -2,5 +2,5 @@
   "windowStart": 13,
   "blockId": 4,
   "semesterStart": "2026-08-31",
-  "updatedAt": "2026-11-29"
+  "updatedAt": "2026-12-01"
 }
